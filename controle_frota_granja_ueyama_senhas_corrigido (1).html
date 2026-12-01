@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b2b">
+<title>Controle de Frota | Granja Ueyama</title>
+<style>
+:root{--green:#173b2b;--green2:#24563e;--bg:#f3f6f4;--card:#fff;--text:#18231d;--muted:#68756d;--line:#e2e9e4;--red:#b43b36;--gold:#9a6a13}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:var(--green);color:white;padding:18px max(18px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;font-size:19px}.brand small{display:block;font-size:12px;font-weight:500;opacity:.8}
+main{max-width:1180px;margin:24px auto;padding:0 18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:25px;margin:0}h2{font-size:17px;margin:0 0 14px}.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted)}
+button,.btn{border:0;border-radius:9px;padding:10px 14px;background:var(--green2);color:#fff;font-weight:650;cursor:pointer;font-size:14px}
+button.secondary{background:#e8efea;color:var(--green)}button.danger{background:#f9e9e8;color:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 8px #10251a08}
+.kpi .label{font-size:12px;color:var(--muted)}.kpi strong{display:block;font-size:24px;margin-top:5px}
+.cols{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:15px}.tab{background:#e8efea;color:var(--green)}.tab.active{background:var(--green);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:650}
+.tablewrap{overflow:auto}label{display:block;font-size:13px;font-weight:650;margin:0 0 5px}input,select{width:100%;border:1px solid #ccd8cf;border-radius:8px;padding:10px;background:#fff;font:inherit;color:var(--text)}
+.formgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.field{min-width:0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.notice{padding:12px 14px;border-radius:10px;background:#fff6df;color:#76520d;font-size:13px;margin:14px 0}
+.pill{font-size:11px;border-radius:20px;padding:4px 8px;background:#e8efea;color:var(--green)}.positive{color:#237447}.negative{color:var(--red)}
+.hidden{display:none!important}.login{max-width:420px;margin:8vh auto;padding:24px}.login h1{font-size:23px;margin-bottom:6px}.login .field{margin:13px 0}
+footer{max-width:1180px;margin:22px auto;padding:0 18px 28px;color:var(--muted);font-size:12px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}.formgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){header{padding:15px 16px}main{margin:18px auto}.formgrid{grid-template-columns:1fr}.grid{gap:8px}.card{padding:13px}.kpi strong{font-size:21px}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<header><div class="brand">GRANJA UEYAMA <small>Controle de Frota</small></div><div id="who" class="tiny" style="color:#e2eee6"></div></header>
+<section id="login" class="card login">
+<h1>Acessar sistema</h1><p class="muted">Entre como administrador ou motorista.</p>
+<div class="field"><label>Tipo de acesso</label><select id="role"><option value="admin">Administrador</option><option value="driver">Motorista</option></select></div>
+<div class="field" id="driverField"><label>Motorista</label><select id="driverLogin"></select></div>
+<div class="field"><label>PIN de 4 dígitos</label><input id="pin" inputmode="numeric" maxlength="4" placeholder="Digite seu PIN"></div>
+<button style="width:100%" onclick="loginNow()">Entrar</button>
+<p class="tiny">Primeiro acesso administrativo: PIN temporário 1234. Altere-o em Configurações.</p>
+</section>
+<main id="app" class="hidden">
+<div class="top"><div><h1 id="pageTitle">Painel geral</h1><div class="muted">Acompanhamento de viagens, abastecimentos e economia</div></div><button class="secondary" onclick="logout()">Sair</button></div>
+<nav id="nav">
+<button class="tab active" data-page="dashboard" onclick="showPage('dashboard')">Painel</button>
+<button class="tab" data-page="entries" onclick="showPage('entries')">Lançamentos</button>
+<button class="tab" data-page="drivers" onclick="showPage('drivers')">Motoristas</button>
+<button class="tab" data-page="reports" onclick="showPage('reports')">Relatórios</button>
+<button class="tab" data-page="settings" onclick="showPage('settings')">Configurações</button>
+</nav>
+<section id="dashboard">
+<div class="grid">
+<div class="card kpi"><div class="label">Viagens lançadas</div><strong id="kTrips">0</strong></div>
+<div class="card kpi"><div class="label">KM rodados</div><strong id="kKm">0</strong></div>
+<div class="card kpi"><div class="label">Litros abastecidos</div><strong id="kLiters">0</strong></div>
+<div class="card kpi"><div class="label">Economia estimada</div><strong id="kSave">0 L</strong></div>
+</div>
+<div class="cols">
+<div class="card"><div class="row"><h2>Últimos lançamentos</h2><span class="pill">Histórico</span></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Motorista</th><th>Local</th><th>KM</th><th>Litros</th><th>Média</th></tr></thead><tbody id="recent"></tbody></table></div></div>
+<div class="card"><h2>Resumo financeiro</h2><p class="muted tiny">Valores calculados com base nos lançamentos registrados.</p><div class="row"><span>Valor da economia</span><b id="moneySave">R$ 0,00</b></div><hr style="border:0;border-top:1px solid var(--line);margin:13px 0"><div class="row"><span>Prêmio (regra atual: 20%)</span><b id="bonus">R$ 0,00</b></div><div class="row" style="margin-top:12px"><span>Preço médio do diesel</span><b id="dieselAvg">R$ 0,00</b></div></div>
+</div>
+</section>
+<section id="entries" class="hidden">
+<div class="card"><h2>Novo lançamento</h2>
+<div class="formgrid">
+<div class="field"><label>Data</label><input type="date" id="date"></div>
+<div class="field"><label>Motorista</label><select id="driver"></select></div>
+<div class="field"><label>Local</label><select id="place"><option>ADM</option><option>CEREAL</option><option>SUPERCAL</option><option>OLHOS VERDES</option><option>COOPERMOTA</option><option>KILBRA</option><option>PEDRINHAS</option><option>COMIGO</option><option>AGREX</option><option>JBS</option><option>OUTRO</option></select></div>
+<div class="field"><label>KM rodados</label><input type="number" id="km" min="0" step="1" placeholder="Ex.: 1290"></div>
+<div class="field"><label>Litros</label><input type="number" id="liters" min="0" step=".001" placeholder="Ex.: 590"></div>
+<div class="field"><label>Preço do diesel (R$/L)</label><input type="number" id="price" min="0" step=".001" placeholder="Ex.: 6.47"></div>
+<div class="field"><label>Viagem / receita (R$)</label><input type="number" id="trip" min="0" step=".01" placeholder="Opcional"></div>
+<div class="field"><label>Média prevista do local (km/L)</label><input type="number" id="target" min="0" step=".001" placeholder="Automática pelo local"></div>
+<div class="field"><label>Observação</label><input id="note" placeholder="Opcional"></div>
+</div>
+<div class="notice">A média real é calculada como KM ÷ litros. A economia é calculada comparando os litros de referência (KM ÷ média prevista) com os litros abastecidos. Confirme se essa é a regra que sua empresa utiliza.</div>
+<div class="actions"><button onclick="addEntry()">Salvar lançamento</button><button class="secondary" onclick="clearForm()">Limpar</button></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>Histórico</h2><div class="tablewrap"><table><thead><tr><th>Data</th><th>Motorista</th><th>Local</th><th>KM</th><th>Litros</th><th>Média real</th><th>Economia L</th><th></th></tr></thead><tbody id="allEntries"></tbody></table></div></div>
+</section>
+<section id="drivers" class="hidden">
+<div class="card"><h2>Cadastro de motoristas</h2><div class="formgrid"><div class="field"><label>Nome</label><input id="newDriver" placeholder="Nome do motorista"></div><div class="field"><label>Veículo / placa</label><input id="newTruck" placeholder="Identificação do caminhão"></div><div class="field"><label>PIN (4 dígitos)</label><input id="newPin" maxlength="4" inputmode="numeric" placeholder="PIN individual"></div></div><div class="actions"><button onclick="addDriver()">Cadastrar motorista</button></div></div>
+<div class="card" style="margin-top:14px"><h2>Motoristas cadastrados</h2><div class="tablewrap"><table><thead><tr><th>Motorista</th><th>Veículo / placa</th><th>PIN</th><th></th></tr></thead><tbody id="driverRows"></tbody></table></div></div>
+</section>
+<section id="reports" class="hidden"><div class="card"><div class="row"><h2>Relatório mensal</h2><input style="max-width:190px" type="month" id="month" onchange="render()"></div><div id="reportSummary"></div><div class="actions"><button onclick="window.print()">Imprimir / salvar PDF</button><button class="secondary" onclick="exportCSV()">Exportar CSV</button></div></div></section>
+<section id="settings" class="hidden"><div class="card"><h2>Configurações</h2><div class="formgrid"><div class="field"><label>Seu novo PIN de administrador</label><input id="adminPin" maxlength="4" inputmode="numeric" placeholder="Novo PIN pessoal"></div><div class="field"><label>Percentual do prêmio (%)</label><input id="bonusRate" type="number" min="0" max="100" step=".1"></div></div><div class="actions"><button onclick="saveSettings()">Salvar configurações</button></div><div class="notice">Cada motorista tem seu próprio PIN de 4 números. Para trocar, vá em Motoristas, digite o novo PIN ao lado do nome e clique em Salvar PIN. Para trocar o seu, informe o novo PIN acima e salve. Este protótipo ainda guarda dados somente neste navegador e aparelho; a proteção online e a sincronização serão configuradas na publicação.</div><button class="danger" onclick="resetData()">Apagar todos os dados deste navegador</button></div></section>
+</main>
+<footer>Protótipo inicial. Os cálculos e as regras de premiação devem ser validados antes do uso operacional.</footer>
+<script>
+const initialDrivers=[
+ {name:"Betinho",truck:"RRU-4A82",pin:"1111"},{name:"Paulo Ramos",truck:"GCO-5B72",pin:"2222"},
+ {name:"Chatinho",truck:"SVU-6A91",pin:"3333"},{name:"Bebeto",truck:"STE-7257",pin:"4444"},
+ {name:"Antenor",truck:"GDE-4315",pin:"5555"},{name:"Edson",truck:"RRU-4A52",pin:"6666"},
+ {name:"Mario",truck:"EEX-8D20",pin:"7777"},{name:"Alessandro",truck:"EIO-7F00",pin:"8888"},
+ {name:"Reserva 1",truck:"GAS-4889",pin:"9001"},{name:"Reserva 2",truck:"FVO-4H50",pin:"9002"}];
+const targets={"ADM":2.0,"CEREAL":2.05,"SUPERCAL":1.9,"OLHOS VERDES":2.0,"COOPERMOTA":1.8,"KILBRA":1.8,"PEDRINHAS":1.8,"COMIGO":2.0,"AGREX":2.0,"JBS":1.85};
+let db=JSON.parse(localStorage.getItem("ueyamaFleet")||"null")||{drivers:initialDrivers,entries:[],adminPin:"1234",bonusRate:20};
+let current=null;
+const $=id=>document.getElementById(id), money=n=>(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}), num=n=>(n||0).toLocaleString("pt-BR",{maximumFractionDigits:3});
+function save(){localStorage.setItem("ueyamaFleet",JSON.stringify(db))}
+function init(){ $("driverLogin").innerHTML=db.drivers.map((d,i)=>`<option value="${i}">${esc(d.name)}</option>`).join("");$("driver").innerHTML=db.drivers.map((d,i)=>`<option value="${i}">${esc(d.name)}</option>`).join("");$("date").value=new Date().toISOString().slice(0,10);$("month").value=new Date().toISOString().slice(0,7);$("bonusRate").value=db.bonusRate;$("adminPin").value="";$("driverField").style.display="block";$("role").onchange=()=>{$("driverField").style.display=$("role").value==="driver"?"block":"none"};render()}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function loginNow(){let role=$("role").value,pin=$("pin").value;if(role==="admin"&&pin===db.adminPin){current={role:"admin"}}
+else if(role==="driver"){let d=db.drivers[+$("driverLogin").value];if(d&&pin===d.pin)current={role:"driver",name:d.name}}
+if(!current){alert("PIN incorreto.");return} $("login").classList.add("hidden");$("app").classList.remove("hidden");$("who").textContent=current.role==="admin"?"Administrador":"Motorista: "+current.name;if(current.role==="driver"){$("nav").querySelectorAll('[data-page="entries"],[data-page="drivers"],[data-page="settings"]').forEach(x=>x.classList.add("hidden"))}render()}
+function logout(){current=null;$("app").classList.add("hidden");$("login").classList.remove("hidden");$("pin").value="";$("who").textContent=""}
+function showPage(p){["dashboard","entries","drivers","reports","settings"].forEach(x=>$(x).classList.toggle("hidden",x!==p));$("pageTitle").textContent=({dashboard:"Painel geral",entries:"Lançamentos",drivers:"Motoristas",reports:"Relatórios",settings:"Configurações"})[p];document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.page===p));render()}
+function visibleEntries(){return db.entries.filter(e=>current?.role!=="driver"||e.driver===current.name)}
+function addEntry(){if(current?.role!=="admin")return;let d=db.drivers[+$("driver").value],km=+$("km").value,l=+$("liters").value,price=+$("price").value,place=$("place").value,target=+$("target").value||targets[place]||0;if(!d||!km||!l||!target){alert("Preencha motorista, KM, litros e média prevista.");return}db.entries.unshift({id:Date.now(),date:$("date").value,driver:d.name,truck:d.truck,place,km,liters:l,price,trip:+$("trip").value||0,target,note:$("note").value});save();clearForm();render();alert("Lançamento salvo neste aparelho.")}
+function clearForm(){["km","liters","price","trip","target","note"].forEach(x=>$(x).value="")}
+function calc(e){let real=e.km/e.liters,ref=e.km/e.target,saveL=ref-e.liters;return {real,ref,saveL,money:saveL*(e.price||0)}}
+function render(){let es=visibleEntries(),km=es.reduce((a,e)=>a+e.km,0),l=es.reduce((a,e)=>a+e.liters,0),s=es.reduce((a,e)=>a+calc(e).saveL,0),m=es.reduce((a,e)=>a+calc(e).money,0),p=es.reduce((a,e)=>a+(e.price||0)*e.liters,0);
+$("kTrips").textContent=es.length;$("kKm").textContent=num(km);$("kLiters").textContent=num(l);$("kSave").textContent=num(s)+" L";$("moneySave").textContent=money(m);$("bonus").textContent=money(Math.max(0,m)*db.bonusRate/100);$("dieselAvg").textContent=money(l?p/l:0);
+$("recent").innerHTML=es.slice(0,8).map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.driver)}</td><td>${esc(e.place)}</td><td>${num(e.km)}</td><td>${num(e.liters)}</td><td>${num(calc(e).real)}</td></tr>`).join("")||'<tr><td colspan="6" class="muted">Nenhum lançamento ainda.</td></tr>';
+$("allEntries").innerHTML=es.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.driver)}</td><td>${esc(e.place)}</td><td>${num(e.km)}</td><td>${num(e.liters)}</td><td>${num(calc(e).real)}</td><td class="${calc(e).saveL>=0?'positive':'negative'}">${num(calc(e).saveL)}</td><td>${current?.role==="admin"?`<button class="danger" onclick="delEntry(${e.id})">Excluir</button>`:""}</td></tr>`).join("")||'<tr><td colspan="8" class="muted">Nenhum lançamento registrado.</td></tr>';
+$("driverRows").innerHTML=db.drivers.map((d,i)=>`<tr><td>${esc(d.name)}</td><td>${esc(d.truck)}</td><td><input id="pinEdit${i}" maxlength="4" inputmode="numeric" placeholder="Novo PIN" style="width:105px"></td><td><button onclick="changeDriverPin(${i})">Salvar PIN</button> <button class="danger" onclick="delDriver(${i})">Excluir</button></td></tr>`).join("");
+let month=$("month").value,me=es.filter(e=>e.date.startsWith(month)),mk=me.reduce((a,e)=>a+e.km,0),ml=me.reduce((a,e)=>a+e.liters,0),ms=me.reduce((a,e)=>a+calc(e).saveL,0),mm=me.reduce((a,e)=>a+calc(e).money,0);
+$("reportSummary").innerHTML=`<div class="grid" style="margin-top:12px"><div class="card kpi"><div class="label">Viagens</div><strong>${me.length}</strong></div><div class="card kpi"><div class="label">KM</div><strong>${num(mk)}</strong></div><div class="card kpi"><div class="label">Litros</div><strong>${num(ml)}</strong></div><div class="card kpi"><div class="label">Economia</div><strong>${num(ms)} L</strong></div></div><p>Economia financeira: <b>${money(mm)}</b> · Prêmio estimado: <b>${money(Math.max(0,mm)*db.bonusRate/100)}</b></p>`;
+}
+function addDriver(){let name=$("newDriver").value.trim(),truck=$("newTruck").value.trim(),pin=$("newPin").value.trim();if(!name||!truck||!/^\d{4}$/.test(pin)){alert("Informe nome, veículo e PIN com 4 dígitos.");return}if(db.drivers.some(d=>d.name.toLowerCase()===name.toLowerCase())){alert("Já existe motorista com esse nome.");return}db.drivers.push({name,truck,pin});save();$("newDriver").value=$("newTruck").value=$("newPin").value="";init()}
+function changeDriverPin(i){let pin=$("pinEdit"+i).value.trim();if(!/^[0-9]{4}$/.test(pin)){alert("Digite um PIN com exatamente 4 números.");return}db.drivers[i].pin=pin;save();$("pinEdit"+i).value="";alert("PIN de "+db.drivers[i].name+" atualizado.");}
+function delDriver(i){if(confirm("Excluir este motorista? Os lançamentos antigos serão mantidos.")){db.drivers.splice(i,1);save();init()}}
+function delEntry(id){if(confirm("Excluir este lançamento?")){db.entries=db.entries.filter(e=>e.id!==id);save();render()}}
+function saveSettings(){let pin=$("adminPin").value,rate=+$("bonusRate").value;if(pin&&!/^\d{4}$/.test(pin)){alert("O PIN deve ter 4 dígitos.");return}if(pin)db.adminPin=pin;if(rate<0||rate>100){alert("Percentual inválido.");return}db.bonusRate=rate;save();alert("Configurações salvas.");render()}
+function resetData(){if(confirm("Isso apagará todos os lançamentos e cadastros deste navegador. Continuar?")){localStorage.removeItem("ueyamaFleet");location.reload()}}
+function exportCSV(){let rows=[["Data","Motorista","Veiculo","Local","KM","Litros","Media real","Media prevista","Economia litros","Preco diesel","Valor economia","Viagem/receita"],...visibleEntries().map(e=>[e.date,e.driver,e.truck,e.place,e.km,e.liters,calc(e).real,e.target,calc(e).saveL,e.price,calc(e).money,e.trip])];let csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="relatorio_frota.csv";a.click();URL.revokeObjectURL(a.href)}
+init();
+</script>
+</body></html>
